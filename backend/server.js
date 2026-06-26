@@ -486,6 +486,14 @@ app.get("/", (req, res) => {
   });
 });
 
+app.get("/api/upload/health", (req, res) => {
+  res.json({
+    success: true,
+    message: "Upload API is ready",
+    uploadDirExists: fs.existsSync(uploadDir),
+  });
+});
+
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,

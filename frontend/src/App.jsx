@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import "./App.css";
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = "https://opsnexa-ai-backend.onrender.com";
 
 const NAV_ITEMS = [
   { path: "/", label: "Dashboard", icon: "⌂" },
