@@ -1,0 +1,29 @@
+{
+  "name": "opsnexa-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpsNexa AI - AI-powered Operations Command Center for SLA risk analysis, escalation, audit tracking, war room planning, ROI dashboard, and client reports.",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix frontend\" \"npm run dev --prefix backend\"",
+    "frontend": "npm run dev --prefix frontend",
+    "backend": "npm run dev --prefix backend",
+    "install-all": "npm install && npm install --prefix frontend && npm install --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "start": "npm run start --prefix backend"
+  },
+  "keywords": [
+    "opsnexa-ai",
+    "operations",
+    "sla-risk",
+    "ai-dashboard",
+    "gemini-ai",
+    "client-report",
+    "war-room",
+    "roi-dashboard"
+  ],
+  "author": "Bragadish Venkatramanan",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
