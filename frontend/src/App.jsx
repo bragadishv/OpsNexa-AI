@@ -30,8 +30,13 @@ function Sidebar() {
     <aside className="sidebar">
       <div className="brand">
         <div className="brand-logo">
-          <div className="brand-cube">◆</div>
+          <img
+            src="/opsnexa-logo.svg"
+            alt="OpsNexa AI Logo"
+            className="opsnexa-logo-img"
+          />
         </div>
+
         <div>
           <h2>OpsNexa AI</h2>
           <p>Operations Command Center</p>
@@ -65,6 +70,12 @@ function Sidebar() {
           <h4>Admin User</h4>
           <p>Operations Admin</p>
         </div>
+      </div>
+
+      <div className="developer-credit">
+        <p>Developed by</p>
+        <h4>Bragadish Venkatramanan</h4>
+        <span>AI Generalist • OpsNexa AI</span>
       </div>
     </aside>
   );
