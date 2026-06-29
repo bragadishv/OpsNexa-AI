@@ -142,10 +142,37 @@ function Dashboard({ uploadedData, auditLogs }) {
   const summary = uploadedData?.dashboardSummary;
   const rows = uploadedData?.analyzedRows || [];
   const todayFocus = uploadedData?.todayFocus || [];
+  const safeAuditLogs = auditLogs || [];
 
   const partPendingCount = rows.filter(
     (row) => row["Delay Reason"] === "Part Pending"
   ).length;
+
+  const criticalRows = rows.filter(
+    (row) => row["Risk Level"] === "Critical" || row["SLA Status"] === "Breached"
+  );
+
+  const recentAuditItems = safeAuditLogs.slice(0, 4);
+
+  const totalCases = summary?.totalCases || 0;
+  const criticalCases = summary?.criticalCases || 0;
+  const slaRiskCases = summary?.slaRiskCases || 0;
+  const staleCases = summary?.noUpdateCases || 0;
+
+  const healthScore = summary
+  ? Math.max(
+      35,
+      Math.min(
+        98,
+        Math.round(
+          100 -
+            ((criticalCases * 0.65 + slaRiskCases * 0.32 + staleCases * 0.18) /
+              Math.max(totalCases, 1)) *
+              100
+        )
+      )
+    )
+  : "--";
 
   const riskDistribution = useMemo(() => {
     const total = summary?.totalCases || 0;
@@ -186,229 +213,227 @@ function Dashboard({ uploadedData, auditLogs }) {
     ];
   }, [summary]);
 
-  const conicStyle = summary
-    ? {
-        background: `conic-gradient(
-          #f43f5e 0 ${riskDistribution[0].percentage}%,
-          #fb8500 ${riskDistribution[0].percentage}% ${
-            riskDistribution[0].percentage + riskDistribution[1].percentage
-          }%,
-          #7434f5 ${
-            riskDistribution[0].percentage + riskDistribution[1].percentage
-          }% ${
-            riskDistribution[0].percentage +
-            riskDistribution[1].percentage +
-            riskDistribution[2].percentage
-          }%,
-          #14b8a6 ${
-            riskDistribution[0].percentage +
-            riskDistribution[1].percentage +
-            riskDistribution[2].percentage
-          }% 100%
-        )`,
-      }
-    : {};
+  const topFocusItems =
+    todayFocus.length > 0
+      ? todayFocus
+      : [
+          "Upload report to activate SLA-risk intelligence",
+          "Generate Gemini AI summary for manager review",
+          "Approve escalation messages before client action",
+        ];
 
-  const recentAuditItems = auditLogs.slice(0, 4);
+  const today = new Date().toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 
   return (
-    <div className="page dashboard-page">
-      <PageTopbar uploadedData={uploadedData} />
+    <div className="page dashboard-page opsv3-dashboard">
+      <section className="opsv3-hero">
+        <div className="opsv3-hero-copy">
+          <p className="opsv3-eyebrow">
+            <span></span>
+            {uploadedData ? "Live Command Mode Active" : "Client Demo Command Mode"}
+          </p>
 
-      <section className="metric-grid">
-        <MetricCard
-          icon="▣"
-          label="Total Cases"
-          value={summary ? summary.totalCases : "--"}
-          note={summary ? "All uploaded cases" : "Upload report"}
-        />
-        <MetricCard
-          icon="⚠"
-          label="Critical Cases"
-          value={summary ? summary.criticalCases : "--"}
-          note={summary ? "Need immediate action" : "Pending analysis"}
-          type="danger"
-        />
-        <MetricCard
-          icon="◷"
-          label="SLA Risk"
-          value={summary ? summary.slaRiskCases : "--"}
-          note={summary ? "At risk today" : "Pending analysis"}
-          type="warning"
-        />
-        <MetricCard
-          icon="✓"
-          label="Part-Pending"
-          value={summary ? partPendingCount : "--"}
-          note={summary ? "Requires escalation" : "Pending analysis"}
-          type="success"
-        />
-        <MetricCard
-          icon="↻"
-          label="Stale Cases"
-          value={summary ? summary.noUpdateCases : "--"}
-          note={summary ? "No update > 24h" : "Pending analysis"}
-          type="info"
-        />
+          <h1>
+            AI Operations
+            <br />
+            Command Center
+          </h1>
+
+          <p className="opsv3-hero-text">
+            Detect SLA risk, surface stale cases, generate Gemini AI summaries,
+            and keep every escalation human-approved and audit-ready.
+          </p>
+
+          <div className="opsv3-hero-actions">
+            <NavLink to="/upload">
+              <button className="primary-btn">
+                ⇧ {uploadedData ? "Upload New Report" : "Upload Report"}
+              </button>
+            </NavLink>
+
+            <NavLink to={uploadedData ? "/summary" : "/upload"}>
+              <button className="secondary-btn">✦ Generate AI Summary</button>
+            </NavLink>
+
+            <NavLink to="/report">
+              <button className="secondary-btn">▤ Client Report</button>
+            </NavLink>
+          </div>
+        </div>
+
+        <div className="opsv3-command-console">
+          <div className="opsv3-console-top">
+            <div>
+              <p className="small-label">Command Signal</p>
+              <h3>{uploadedData ? "Operations Data Online" : "Waiting for Report"}</h3>
+            </div>
+            <span>{today}</span>
+          </div>
+
+          <div className="opsv3-health-ring">
+  <div className="opsv3-health-core">
+    <small>Ops Health</small>
+    <strong>{healthScore}</strong>
+    <span>{summary ? "Risk visibility live" : "Upload report"}</span>
+  </div>
+</div>
+
+<p className="opsv3-console-slogan">
+  Predict risk. Prioritize action. Protect SLA.
+</p>
+
+          <div className="opsv3-console-grid">
+            <div>
+              <span>Total Cases</span>
+              <strong>{summary ? totalCases : "--"}</strong>
+            </div>
+            <div>
+              <span>Critical</span>
+              <strong>{summary ? criticalCases : "--"}</strong>
+            </div>
+            <div>
+              <span>SLA Risk</span>
+              <strong>{summary ? slaRiskCases : "--"}</strong>
+            </div>
+            <div>
+              <span>Audit Logs</span>
+              <strong>{safeAuditLogs.length}</strong>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section className="dashboard-grid">
-        <div className="card chart-card">
-          <div className="card-header">
+      <section className="opsv3-kpi-grid">
+        <div className="opsv3-kpi-card">
+          <span className="opsv3-kpi-icon">▣</span>
+          <p>Total Cases</p>
+          <h2>{summary ? totalCases : "--"}</h2>
+          <small>{summary ? "All uploaded cases" : "Upload report"}</small>
+        </div>
+
+        <div className="opsv3-kpi-card danger">
+          <span className="opsv3-kpi-icon">⚠</span>
+          <p>Critical Load</p>
+          <h2>{summary ? criticalCases : "--"}</h2>
+          <small>{summary ? "Need immediate action" : "Pending analysis"}</small>
+        </div>
+
+        <div className="opsv3-kpi-card warning">
+          <span className="opsv3-kpi-icon">◷</span>
+          <p>SLA Exposure</p>
+          <h2>{summary ? slaRiskCases : "--"}</h2>
+          <small>{summary ? "At risk today" : "Pending analysis"}</small>
+        </div>
+
+        <div className="opsv3-kpi-card success">
+          <span className="opsv3-kpi-icon">✓</span>
+          <p>Part Pending</p>
+          <h2>{summary ? partPendingCount : "--"}</h2>
+          <small>{summary ? "Requires escalation" : "Pending analysis"}</small>
+        </div>
+      </section>
+
+      <section className="opsv3-command-grid">
+        <div className="opsv3-panel opsv3-mission-panel">
+          <div className="opsv3-panel-header">
             <div>
-              <h3>SLA Risk Trend</h3>
-              <p>Risk movement overview for operations</p>
+              <p className="small-label">Today’s Command Queue</p>
+              <h3>Priority actions for the operations team</h3>
             </div>
-            <button className="chip-btn">Last 7 Days ▾</button>
+            <span className="opsv3-spark">✦</span>
           </div>
 
-          <div className="line-chart">
-            <div className="chart-y-axis">
-              <span>80</span>
-              <span>60</span>
-              <span>40</span>
-              <span>20</span>
-              <span>0</span>
-            </div>
-
-            <div className="chart-canvas">
-              <svg viewBox="0 0 720 240" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.28" />
-                    <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M20 150 C100 145, 135 160, 190 162 C270 165, 280 75, 370 84 C465 90, 500 75, 590 92 C650 102, 675 115, 700 110"
-                  fill="none"
-                  stroke="#7c3aed"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M20 150 C100 145, 135 160, 190 162 C270 165, 280 75, 370 84 C465 90, 500 75, 590 92 C650 102, 675 115, 700 110 L700 230 L20 230 Z"
-                  fill="url(#areaFill)"
-                />
-                {[20, 190, 370, 500, 590, 700].map((x, index) => {
-                  const y = [150, 162, 84, 78, 92, 110][index];
-                  return (
-                    <circle
-                      key={x}
-                      cx={x}
-                      cy={y}
-                      r="6"
-                      fill="#fff"
-                      stroke="#7c3aed"
-                      strokeWidth="4"
-                    />
-                  );
-                })}
-              </svg>
-
-              <div className="chart-labels">
-                <span>Mon</span>
-                <span>Tue</span>
-                <span>Wed</span>
-                <span>Thu</span>
-                <span>Fri</span>
-                <span>Sat</span>
+          <div className="opsv3-timeline">
+            {topFocusItems.map((item, index) => (
+              <div className="opsv3-timeline-item" key={index}>
+                <span>{index + 1}</span>
+                <div>
+                  <strong>{item}</strong>
+                  <p>
+                    {uploadedData
+                      ? "Recommended from current uploaded report intelligence."
+                      : "This action activates after report upload."}
+                  </p>
+                </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
 
-        <div className="card focus-card">
-          <div className="card-header">
+        <div className="opsv3-panel opsv3-radar-panel">
+          <div className="opsv3-panel-header">
             <div>
-              <h3>Today’s Focus</h3>
-              <p>AI-prioritized operations actions</p>
+              <p className="small-label">Risk Radar</p>
+              <h3>Live operational threat view</h3>
             </div>
-            <span className="ai-spark">✦</span>
           </div>
 
-          <div className="focus-list">
-            {todayFocus.length > 0 ? (
-              todayFocus.map((item, index) => (
-                <div className="focus-item" key={index}>
-                  <span
-                    className={
-                      index === 0
-                        ? "focus-icon red"
-                        : index === 1
-                        ? "focus-icon orange"
-                        : "focus-icon purple"
-                    }
-                  >
-                    {index + 1}
-                  </span>
-                  <p>{item}</p>
-                </div>
-              ))
-            ) : (
-              <>
-                <div className="focus-item">
-                  <span className="focus-icon red">1</span>
-                  <p>Upload report to detect critical cases</p>
-                </div>
-                <div className="focus-item">
-                  <span className="focus-icon orange">2</span>
-                  <p>Identify SLA-risk cases and stale updates</p>
-                </div>
-                <div className="focus-item">
-                  <span className="focus-icon purple">3</span>
-                  <p>Generate AI recommendations and escalations</p>
-                </div>
-              </>
-            )}
+          <div className="opsv3-radar">
+            <div className="opsv3-radar-core">
+              <strong>{summary ? criticalRows.length : "--"}</strong>
+              <span>Priority Cases</span>
+            </div>
+          </div>
+
+          <div className="opsv3-radar-list">
+            <div>
+              <span>Critical Cases</span>
+              <strong>{summary ? criticalCases : "--"}</strong>
+            </div>
+            <div>
+              <span>Stale Updates</span>
+              <strong>{summary ? staleCases : "--"}</strong>
+            </div>
+            <div>
+              <span>Part Pending</span>
+              <strong>{summary ? partPendingCount : "--"}</strong>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="card risk-card">
-          <div className="card-header">
+      <section className="opsv3-intel-grid">
+        <div className="opsv3-panel">
+          <div className="opsv3-panel-header">
             <div>
-              <h3>Risk Distribution</h3>
-              <p>Current risk split from uploaded report</p>
+              <p className="small-label">Risk Distribution</p>
+              <h3>Current report split</h3>
             </div>
           </div>
 
-          <div className="risk-content">
-            <div className="donut" style={conicStyle}>
-              <div>
-                <strong>{summary ? summary.totalCases : "--"}</strong>
-                <span>Total</span>
-              </div>
-            </div>
-
-            <div className="risk-legend">
-              {riskDistribution.map((item) => (
-                <div key={item.label}>
+          <div className="opsv3-risk-stack">
+            {riskDistribution.map((item) => (
+              <div className="opsv3-risk-row" key={item.label}>
+                <div>
                   <span className={`legend-dot ${item.className}`}></span>
-                  <p>{item.label}</p>
-                  <strong>
-                    {item.count} {summary ? `(${item.percentage}%)` : ""}
-                  </strong>
+                  <strong>{item.label}</strong>
                 </div>
-              ))}
-            </div>
+                <p>{item.count}</p>
+                <small>{summary ? `${item.percentage}%` : "--"}</small>
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="card recent-card">
-          <div className="card-header">
+        <div className="opsv3-panel">
+          <div className="opsv3-panel-header">
             <div>
-              <h3>Recent Escalations</h3>
-              <p>Latest human-reviewed AI messages</p>
+              <p className="small-label">Recent Escalations</p>
+              <h3>Human-reviewed AI activity</h3>
             </div>
             <NavLink to="/audit" className="view-link">
-              View All ›
+              View ›
             </NavLink>
           </div>
 
-          <div className="recent-list">
+          <div className="opsv3-activity-list">
             {recentAuditItems.length > 0 ? (
               recentAuditItems.map((log) => (
-                <div className="recent-item" key={log.id}>
+                <div className="opsv3-activity-item" key={log.id}>
                   <span
                     className={
                       log.status === "Approved"
@@ -424,76 +449,78 @@ function Dashboard({ uploadedData, auditLogs }) {
                 </div>
               ))
             ) : (
-              <div className="recent-item empty-recent">
-                <span className="recent-dot purple"></span>
-                <div>
-                  <strong>No escalations yet</strong>
-                  <p>Generate and approve messages to show activity here</p>
-                </div>
+              <div className="opsv3-empty-mini">
+                <strong>No escalations yet</strong>
+                <p>Generate and approve AI messages to create audit activity.</p>
               </div>
             )}
           </div>
         </div>
 
-        <div className="card recommendation-card">
-          <div className="card-header">
+        <div className="opsv3-panel opsv3-ai-panel">
+          <div className="opsv3-panel-header">
             <div>
-              <h3>AI Recommendations</h3>
-              <p>Next best actions for the team</p>
+              <p className="small-label">AI Recommendations</p>
+              <h3>Next best actions</h3>
             </div>
-            <span className="ai-spark">✦</span>
+            <span className="opsv3-spark">✦</span>
           </div>
 
-          <div className="recommendation-list">
+          <div className="opsv3-ai-list">
             <div>
-              <span>▣</span>
+              <span>01</span>
               <p>
                 {summary
-                  ? `${summary.criticalCases} critical cases need immediate human action`
-                  : "Upload report to generate critical case insights"}
+                  ? `${criticalCases} critical cases need immediate human review.`
+                  : "Upload report to detect critical case insights."}
               </p>
             </div>
+
             <div>
-              <span>✉</span>
+              <span>02</span>
               <p>
                 {summary
-                  ? `Send escalation emails for ${partPendingCount} part-pending cases`
-                  : "Escalation generator will activate after upload"}
+                  ? `${slaRiskCases} SLA-risk cases should be reviewed today.`
+                  : "SLA intelligence activates after upload."}
               </p>
             </div>
+
             <div>
-              <span>✓</span>
+              <span>03</span>
               <p>
                 {summary
-                  ? `Review ${summary.slaRiskCases} SLA-risk cases`
-                  : "Review AI recommendations with human approval"}
+                  ? `${partPendingCount} part-pending cases may need escalation.`
+                  : "Escalation generator will activate after upload."}
               </p>
             </div>
           </div>
 
           <NavLink to={uploadedData ? "/report" : "/upload"}>
             <button className="primary-btn full">
-              ▤ {uploadedData ? "Create Client Report" : "Upload Report"}
+              {uploadedData ? "Create Client Report" : "Upload Report"}
             </button>
           </NavLink>
         </div>
       </section>
 
-      <section className="bottom-cta">
-        <div className="cta-icon">▤</div>
+      <section className="opsv3-bottom-cta">
         <div>
-          <h3>Create client-ready reports</h3>
+          <p className="small-label">Pilot-ready Delivery</p>
+          <h3>Turn operations data into a client-ready AI command report.</h3>
           <p>
-            Convert operational insights into a manager-ready report for pilot
-            discussions and client reviews.
+            Use OpsNexa AI for SLA risk visibility, human-approved escalation,
+            audit tracking, and ROI-backed client demos.
           </p>
         </div>
 
-        <div className="cta-actions">
-          <NavLink to="/report">
-            <button className="secondary-btn">▤ Client Report</button>
+        <div className="opsv3-bottom-actions">
+          <NavLink to="/roi">
+            <button className="secondary-btn">₹ View ROI</button>
           </NavLink>
-          <button className="primary-btn">🚀 Start 30-Day Pilot</button>
+
+          <NavLink to="/report">
+            <button className="primary-btn">▤ Client Report</button>
+          </NavLink>
         </div>
       </section>
     </div>
